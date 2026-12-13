@@ -1,0 +1,10 @@
+apiVersion: v2
+name: kirocrew
+description: Homelab wrapper for the official hardened Kiro Crew chart
+type: application
+version: 0.1.0
+appVersion: "0.14.0"
+dependencies:
+  - name: kiro-crew
+    version: "0.1.0"
+    repository: oci://ghcr.io/kirodotdev/charts

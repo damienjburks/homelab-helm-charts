@@ -1,0 +1,22 @@
+{{- $upstream := index .Values "kiro-crew" -}}
+{{- if .Values.storage.create }}
+{{- if ne .Values.storage.claimName $upstream.persistence.existingClaim }}
+{{- fail "storage.claimName must match kiro-crew.persistence.existingClaim" }}
+{{- end }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.storage.claimName | quote }}
+  annotations:
+    helm.sh/resource-policy: keep
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ .Values.storage.storageClass | quote }}
+  resources:
+    requests:
+      storage: {{ .Values.storage.size | quote }}
+{{- else if not $upstream.persistence.existingClaim }}
+{{- fail "configure an existing persistent claim when storage.create is false" }}
+{{- end }}
