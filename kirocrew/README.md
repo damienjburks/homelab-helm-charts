@@ -50,7 +50,7 @@ When upgrading upstream, re-pull the chart into `charts/kiro-crew/` and re-apply
 
 4. **TLS secret and DNS.** `app-internal-tls` must exist in the `kirocrew` namespace, and `kirocrew.k8s.internal` must resolve to the ingress.
 
-5. Check ARM64 node allocatable memory. The 2 GiB request / 6 GiB limit is an initial budget, not a validated estimate. Select a node through `kiro-crew.nodeSelector` if needed.
+5. Check ARM64 node allocatable memory. The 5 GiB request / 6 GiB limit is an initial budget, not a validated estimate. Select a node through `kiro-crew.nodeSelector` if needed.
 
 6. Application-level NetworkPolicy is disabled by design for this private homelab. Agents may reach internal services; enforce isolation centrally.
 
