@@ -13,20 +13,19 @@ When upgrading upstream, re-pull the chart into `charts/kiro-crew/` and re-apply
 
 ## What this chart adds
 
-- `templates/nas-storage.yaml`: `local` PV `kirocrew-nas-pv` and PVC `kirocrew-nas-pvc`, pinned to `dsb-pi5-01` and `dsb-pi5-02`, at `/mnt/smurkscloud-red/kirocrew`.
+- `templates/nas-storage.yaml`: `local` PV `kirocrew-nas-pv` and PVC `kirocrew-nas-pvc` (in `default`), pinned to `dsb-pi5-01` and `dsb-pi5-02`, at `/mnt/smurkscloud-red/kirocrew`.
 - `templates/service.yaml` and `templates/ingress.yaml`: dashboard at `https://kirocrew.k8s.internal` (class `public`, TLS secret `app-internal-tls`).
 - Sandbox on: `Localhost` seccomp profile, installed on the nodes by the chart's installer DaemonSet.
 
 ## Before ArgoCD sync
 
-1. **Namespace.** Create namespace `kirocrew` and label it `privileged`. Restricted and baseline Pod Security reject the AppArmor `Unconfined` profile the sandbox needs.
+1. **Namespace.** The release deploys into the existing `default` namespace; no `kirocrew` namespace is created. Pod Security baseline and restricted reject the AppArmor `Unconfined` profile the sandbox needs, so `default` must not enforce either. A namespace with no `pod-security.kubernetes.io/enforce` label (the default) allows it. Check:
 
    ```sh
-   kubectl create namespace kirocrew
-   kubectl label ns kirocrew pod-security.kubernetes.io/enforce=privileged --overwrite
+   kubectl get ns default --show-labels
    ```
 
-   The ArgoCD AppProject must also allow the `kirocrew` destination, cluster-scoped `PersistentVolume`, and the seccomp installer's extra namespace and DaemonSet.
+   If it has an `enforce` label other than `privileged`, remove or relax it. Do not label `default` more strictly: every workload there is affected. The ArgoCD AppProject must allow the `default` destination, cluster-scoped `PersistentVolume`, and the seccomp installer's extra namespace and DaemonSet.
 
 2. **NAS directory** (on both `dsb-pi5-01` and `dsb-pi5-02`). A `local` PV does not create the directory. Use a dedicated subdirectory; never the shared NAS root, because upstream mounts the whole claim at `/home/kirocrew`.
 
@@ -48,7 +47,7 @@ When upgrading upstream, re-pull the chart into `charts/kiro-crew/` and re-apply
 
    `kernel.unprivileged_userns_clone` must be 1 and `user.max_user_namespaces` non-zero.
 
-4. **TLS secret and DNS.** `app-internal-tls` must exist in the `kirocrew` namespace, and `kirocrew.k8s.internal` must resolve to the ingress.
+4. **TLS secret and DNS.** `app-internal-tls` must exist in the `default` namespace, and `kirocrew.k8s.internal` must resolve to the ingress.
 
 5. Check ARM64 node allocatable memory. The 5 GiB request / 6 GiB limit is an initial budget, not a validated estimate. Select a node through `kiro-crew.nodeSelector` if needed.
 
@@ -65,17 +64,17 @@ With `seccompProfile.install: true`, the installer DaemonSet writes `sandbox.jso
 ```sh
 helm dependency update kirocrew
 helm lint kirocrew
-helm template kirocrew kirocrew --namespace kirocrew > /tmp/kirocrew-rendered.yaml
+helm template kirocrew kirocrew --namespace default > /tmp/kirocrew-rendered.yaml
 ```
 
-Configure an ArgoCD Application pointing at path `kirocrew`, destination namespace `kirocrew`, initially manual sync.
+Configure an ArgoCD Application pointing at path `kirocrew`, destination namespace `default`, initially manual sync.
 
 ## First start
 
 ```sh
-kubectl -n kirocrew get deploy,pods,pvc
-kubectl -n kirocrew exec -it deploy/kirocrew -c crew-hub -- kiro-cli login
-kubectl -n kirocrew exec deploy/kirocrew -c crew-hub -- kirocrew doctor
+kubectl -n default get deploy,pods,pvc
+kubectl -n default exec -it deploy/kirocrew -c crew-hub -- kiro-cli login
+kubectl -n default exec deploy/kirocrew -c crew-hub -- kirocrew doctor
 ```
 
 `kirocrew doctor` reports which sandbox step fails, if any. Do not set `allowUnsandboxedAgentExec: true` unless you accept agents running with the pod's credentials exposed.
@@ -83,12 +82,12 @@ kubectl -n kirocrew exec deploy/kirocrew -c crew-hub -- kirocrew doctor
 ### Generate a dashboard login token
 
 ```sh
-kubectl -n kirocrew exec deploy/kirocrew -c crew-hub -- kirocrew token --ttl 2h
+kubectl -n default exec deploy/kirocrew -c crew-hub -- kirocrew token --ttl 2h
 ```
 
 The command prints a login link. If it points at `localhost` or `127.0.0.1`, replace that part with `https://kirocrew.k8s.internal`, keeping the token query string, and open it in the browser. Use a longer `--ttl` (for example `24h`) to avoid regenerating often. The token is enforced by the app and cannot be turned off here.
 
-If the dashboard is unreachable from the LAN, `kubectl -n kirocrew port-forward deploy/kirocrew 5476:5476` still works and serves `http://localhost:5476`. That origin is not in `corsOrigins`, so add it there if you use it.
+If the dashboard is unreachable from the LAN, `kubectl -n default port-forward deploy/kirocrew 5476:5476` still works and serves `http://localhost:5476`. `kiro-crew.corsOrigins` already allows that origin.
 
 ## Operations
 
@@ -97,7 +96,7 @@ Back up the dedicated NAS PVC securely before upgrades. Disable local schedules 
 Troubleshooting:
 
 - `cannot load seccomp profile ... no such file`: the installer has not written the profile on that node; check the installer DaemonSet and `seccompProfile.installer.nodeDir`.
-- `PVC not found`: check `storage.create` and that the release namespace is `kirocrew`.
-- Pod rejected at admission (AppArmor): the namespace label must be `privileged`.
+- `PVC not found`: check `storage.create` and that the release namespace is `default`.
+- Pod rejected at admission (AppArmor): the `default` namespace must not enforce `baseline` or `restricted`.
 - Sandbox fails in `kirocrew doctor`: re-check step 3 on the node the pod runs on.
 - Dashboard rejects the request (Host/origin): `kiro-crew.corsOrigins` must exactly match the browser origin.

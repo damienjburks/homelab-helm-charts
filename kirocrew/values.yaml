@@ -31,7 +31,7 @@ ingress:
 kiro-crew:
   bind: 0.0.0.0
   appArmorUnconfined: true
-  corsOrigins: "https://kirocrew.k8s.internal"
+  corsOrigins: "https://kirocrew.k8s.internal,http://localhost:5476,http://127.0.0.1:5476"
   persistence:
     existingClaim: kirocrew-nas-pvc
   # Sandbox on: the chart's Localhost seccomp profile, installed on the nodes by the
