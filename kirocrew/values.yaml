@@ -1,6 +1,15 @@
 # Keep upstream loopback-only dashboard and fail-closed sandbox.
-# Existing dedicated NAS-backed PVC; provision before sync.
+# Dedicated NAS-backed PV/PVC for Kiro Crew, created by templates/nas-storage.yaml.
 # Do not mount smurkscloud-red-pvc directly: upstream mounts the entire claim.
+# The directory below must already exist on each listed node, owned by UID/GID 1000.
+storage:
+  create: true
+  pvName: kirocrew-nas-pv
+  size: 10Gi
+  path: /mnt/smurkscloud-red/kirocrew
+  nodes:
+    - dsb-pi5-01
+    - dsb-pi5-02
 kiro-crew:
   persistence:
     existingClaim: kirocrew-nas-pvc
