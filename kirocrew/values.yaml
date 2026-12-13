@@ -1,4 +1,4 @@
-# Keep upstream loopback-only dashboard and fail-closed sandbox.
+# Keep upstream loopback-only dashboard.
 # Dedicated NAS-backed PV/PVC for Kiro Crew, created by templates/nas-storage.yaml.
 # Do not mount smurkscloud-red-pvc directly: upstream mounts the entire claim.
 # The directory below must already exist on each listed node, owned by UID/GID 1000.
@@ -13,11 +13,13 @@ storage:
 kiro-crew:
   persistence:
     existingClaim: kirocrew-nas-pvc
+  # Sandbox intentionally disabled (private homelab): no Localhost seccomp profile
+  # needed on nodes; agent commands run unsandboxed in the crew-hub container.
   seccompProfile:
-    type: Localhost
+    type: RuntimeDefault
     install: false
     operator: false
-  allowUnsandboxedAgentExec: false
+  allowUnsandboxedAgentExec: true
   relay:
     enabled: false
   workloadIdentity:
