@@ -20,21 +20,31 @@ ingress:
   enabled: true
   className: public
   host: kirocrew.k8s.internal
-  annotations: {}
+  annotations:
+    # nginx defaults to a 1m body limit; allow large uploads and slow transfers.
+    nginx.ingress.kubernetes.io/proxy-body-size: "512m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
   tls:
     enabled: true
     secretName: app-internal-tls
 kiro-crew:
   bind: 0.0.0.0
+  appArmorUnconfined: true
+  corsOrigins: "https://kirocrew.k8s.internal"
   persistence:
     existingClaim: kirocrew-nas-pvc
-  # Sandbox intentionally disabled (private homelab): no Localhost seccomp profile
-  # needed on nodes; agent commands run unsandboxed in the crew-hub container.
+  # Sandbox on: the chart's Localhost seccomp profile, installed on the nodes by the
+  # chart's installer DaemonSet (privileged namespace, hostPath). MicroK8s kubelet
+  # root differs from the default, so nodeDir is overridden. Nodes must also allow
+  # unprivileged user namespaces (sysctl kernel.unprivileged_userns_clone=1).
   seccompProfile:
-    type: RuntimeDefault
-    install: false
+    type: Localhost
+    install: true
     operator: false
-  allowUnsandboxedAgentExec: true
+    installer:
+      nodeDir: /var/snap/microk8s/common/var/lib/kubelet/seccomp/profiles/kiro-crew
+  allowUnsandboxedAgentExec: false
   relay:
     enabled: false
   workloadIdentity:

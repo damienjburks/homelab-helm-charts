@@ -130,6 +130,11 @@ seccompProfile:
 {{ include "kiro-crew.containerSecurityBase" . }}
 seccompProfile:
   {{- include "kiro-crew.crewHubSeccomp" . | nindent 2 }}
+{{- if .Values.appArmorUnconfined }}
+{{- /* HOMELAB PATCH: the runtime's default AppArmor profile refuses the mount the inner sandbox needs. */}}
+appArmorProfile:
+  type: Unconfined
+{{- end }}
 {{- end -}}
 
 {{/*
@@ -139,7 +144,7 @@ the installer and node bootstrap write
 /var/lib/kubelet/seccomp/profiles/kiro-crew/sandbox.json and the Security
 Profiles Operator writes /var/lib/kubelet/seccomp/operator/<name>.json.
 */}}
-{{- define "kiro-crew.seccompNodeDir" -}}/var/lib/kubelet/seccomp/profiles/kiro-crew{{- end -}}
+{{- define "kiro-crew.seccompNodeDir" -}}{{ .Values.seccompProfile.installer.nodeDir | default "/var/lib/kubelet/seccomp/profiles/kiro-crew" }}{{- end -}}
 {{- define "kiro-crew.seccompFileName" -}}sandbox.json{{- end -}}
 
 {{/* Cluster/node identities include the unambiguous namespace/release pair even after shortening. */}}

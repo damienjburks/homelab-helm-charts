@@ -207,6 +207,11 @@ spec:
             # HOMELAB PATCH: bind is configurable (upstream fixes it to 127.0.0.1).
             - name: KIROCREW_BIND
               value: {{ .Values.bind | default "127.0.0.1" | quote }}
+            {{- with .Values.corsOrigins }}
+            # HOMELAB PATCH: origins allowed by the dashboard's Host/CSRF checks (reverse proxy).
+            - name: KIROCREW_CORS_ORIGINS
+              value: {{ . | quote }}
+            {{- end }}
             - name: KIROCREW_PORT
               value: {{ .Values.port | quote }}
             - name: TMPDIR

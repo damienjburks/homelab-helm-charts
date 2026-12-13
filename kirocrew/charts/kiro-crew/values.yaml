@@ -32,6 +32,12 @@ serviceAccount:
 port: 5476
 # HOMELAB PATCH: listen address inside the pod. Upstream fixes this to 127.0.0.1.
 bind: 127.0.0.1
+# HOMELAB PATCH: comma-separated browser origins, e.g. https://kirocrew.example. Empty sets nothing.
+corsOrigins: ""
+# HOMELAB PATCH: run crew-hub with AppArmor Unconfined. The inner sandbox needs a
+# private mount that the default AppArmor profile blocks. Pod Security baseline and
+# restricted reject Unconfined, so the namespace must be labeled privileged.
+appArmorUnconfined: false
 
 resources:
   requests:
@@ -211,6 +217,10 @@ seccompProfile:
   # nodes.
   install: false
   installer:
+    # HOMELAB PATCH: node directory the installer writes to. Empty uses
+    # /var/lib/kubelet/seccomp/profiles/kiro-crew. It must be under the kubelet's
+    # real root (MicroK8s: /var/snap/microk8s/common/var/lib/kubelet).
+    nodeDir: ""
     # Empty: kiro-crew-installer-<first 10 SHA-256 hex chars of namespace/release>.
     # An override is used verbatim and must be unique to this release.
     namespace: ""
