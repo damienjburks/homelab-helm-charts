@@ -10,7 +10,22 @@ storage:
   nodes:
     - dsb-pi5-01
     - dsb-pi5-02
+# Dashboard exposure. Upstream binds loopback only; the vendored chart is patched to
+# allow kiro-crew.bind. Access is still gated by Kiro Crew's own login token.
+service:
+  enabled: true
+  type: ClusterIP
+  port: 80
+ingress:
+  enabled: true
+  className: public
+  host: kirocrew.k8s.internal
+  annotations: {}
+  tls:
+    enabled: true
+    secretName: app-internal-tls
 kiro-crew:
+  bind: 0.0.0.0
   persistence:
     existingClaim: kirocrew-nas-pvc
   # Sandbox intentionally disabled (private homelab): no Localhost seccomp profile

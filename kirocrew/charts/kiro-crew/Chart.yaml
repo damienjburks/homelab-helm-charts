@@ -1,0 +1,13 @@
+apiVersion: v2
+appVersion: 0.14.0
+description: 'Crew Hub (the Kiro Crew gateway) as one Kubernetes Deployment, private
+  and hardened by default: loopback-only dashboard and no Service, restricted pod
+  security, egress limited to DNS and HTTPS, agent commands in the inner sandbox under
+  a Localhost seccomp profile, and an optional SPIFFE workload identity as the Crew''s
+  Kiro credential.'
+home: https://github.com/kirodotdev/KiroCrew/tree/main/deploy/helm/kiro-crew
+name: kiro-crew
+sources:
+- https://github.com/kirodotdev/KiroCrew
+type: application
+version: 0.1.0

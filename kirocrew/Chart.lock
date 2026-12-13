@@ -1,6 +1,6 @@
 dependencies:
 - name: kiro-crew
-  repository: oci://ghcr.io/kirodotdev/charts
+  repository: file://charts/kiro-crew
   version: 0.1.0
-digest: sha256:d40e81579c197076ca1eea30cab472afd9f349c49925de5d4d92c51cb66bf4a5
-generated: "2026-12-12T22:44:50.260239-06:00"
+digest: sha256:666d69f17881984cde9806aaf4eb56c37a83f4d17dfa7a54bd4274c5a1b4fbc9
+generated: "2026-12-12T23:04:34.057782-06:00"

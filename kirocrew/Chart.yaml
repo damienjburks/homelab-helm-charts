@@ -4,7 +4,9 @@ description: Homelab wrapper for the official hardened Kiro Crew chart
 type: application
 version: 0.1.0
 appVersion: "0.14.0"
+# kiro-crew is vendored in charts/kiro-crew (upstream 0.1.0) with a patch that makes
+# the dashboard bind address configurable, so a Service/Ingress can reach it.
 dependencies:
   - name: kiro-crew
     version: "0.1.0"
-    repository: oci://ghcr.io/kirodotdev/charts
+    repository: file://charts/kiro-crew
