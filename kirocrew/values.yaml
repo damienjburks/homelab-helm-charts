@@ -1,13 +1,9 @@
 # Keep upstream loopback-only dashboard and fail-closed sandbox.
-storage:
-  create: true
-  claimName: kirocrew-home
-  storageClass: microk8s-hostpath
-  size: 30Gi
-
+# Existing dedicated NAS-backed PVC; provision before sync.
+# Do not mount smurkscloud-red-pvc directly: upstream mounts the entire claim.
 kiro-crew:
   persistence:
-    existingClaim: kirocrew-home
+    existingClaim: kirocrew-nas-pvc
   seccompProfile:
     type: Localhost
     install: false

@@ -1,0 +1,7 @@
+{{- $upstream := index .Values "kiro-crew" -}}
+{{- if not $upstream.persistence.existingClaim }}
+{{- fail "A dedicated NAS-backed existing PVC is required" }}
+{{- end }}
+{{- if eq $upstream.persistence.existingClaim "smurkscloud-red-pvc" }}
+{{- fail "Do not mount the shared NAS root; use a dedicated Kiro Crew NAS PVC" }}
+{{- end }}
