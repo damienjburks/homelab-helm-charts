@@ -5,10 +5,9 @@ image:
   tag: latest
   pullPolicy: IfNotPresent
 
-# The GHCR package is private. A docker-registry Secret in the release namespace with a token
-# that has read:packages (see README). Set to [] if the package is made public.
-imagePullSecrets:
-  - name: ghcr-pull
+# The GHCR package is public, so no pull secret is needed. If it is made private again, add a
+# docker-registry Secret with a read:packages token and list it here (see README).
+imagePullSecrets: []
 
 service:
   type: ClusterIP

@@ -45,15 +45,14 @@ certificate from this CA with that CN.
    output, and `image.digest` from the status-page workflow summary (both already set for
    `dsb-patchwright-prod`). ARNs are not secrets. The chart refuses to render without them.
 
-   **Image pull secret.** The GHCR package is private. Create the Secret once, with a GitHub
-   token that has only `read:packages` (a fine-grained or classic PAT; never commit it):
+   **Image.** The GHCR package is public, so no pull secret is needed. If it is made private
+   again, create a docker-registry Secret with a token that has only `read:packages` and list
+   it in `imagePullSecrets`:
 
    ```sh
    microk8s kubectl create secret docker-registry ghcr-pull -n default \
      --docker-server=ghcr.io --docker-username=<github-user> --docker-password=<token>
    ```
-
-   If the package is made public instead, set `imagePullSecrets: []`.
 
 3. **ArgoCD.** The release must be in `default`, where `app-internal-tls` lives:
 
