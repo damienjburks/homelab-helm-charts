@@ -1,0 +1,22 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ .Release.Name }}-aws-client
+  labels:
+    {{- include "patchwright-status-page.labels" . | nindent 4 }}
+spec:
+  secretName: {{ include "patchwright-status-page.certSecret" . }}
+  commonName: {{ .Values.certificate.commonName | quote }}
+  duration: {{ .Values.certificate.duration }}
+  renewBefore: {{ .Values.certificate.renewBefore }}
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - client auth
+  issuerRef:
+    kind: {{ .Values.certificate.issuerRef.kind }}
+    name: {{ .Values.certificate.issuerRef.name }}
+    group: cert-manager.io

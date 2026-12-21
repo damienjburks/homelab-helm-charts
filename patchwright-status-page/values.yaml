@@ -1,0 +1,66 @@
+image:
+  repository: ghcr.io/devsecblueprint/patchwright-status-page
+  # Digest the status-page workflow pushed (sha256:...). When empty, the tag is used.
+  digest: "sha256:5d2e81eb2e60c412d2086630ddd4d210d1cdc60d2058bd2f77b6864673cf2427"
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# The GHCR package is private. A docker-registry Secret in the release namespace with a token
+# that has read:packages (see README). Set to [] if the package is made public.
+imagePullSecrets:
+  - name: ghcr-pull
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: public
+  host: patchwright.k8s.internal
+  annotations: {}
+  tls:
+    enabled: true
+    secretName: app-internal-tls
+
+# Patchwright deployment the page reads (all reads; see the role in the Patchwright repo's
+# terraform/core/modules/status_page_access).
+patchwright:
+  region: us-east-1
+  prefix: dsb-patchwright-prod
+  evidenceBucket: dsb-patchwright-prod-evidence-748355717020
+  remediationTable: dsb-patchwright-prod-remediation-records
+  scannerProject: dsb-patchwright-prod-scanner
+  spansLogGroup: aws/spans
+  cacheSeconds: 60
+
+# IAM Roles Anywhere. Values from `terraform output status_page_access` in the Patchwright
+# repo (terraform/core). The pod presents the client certificate below and receives
+# short-lived credentials for the read-only role; no AWS keys are stored anywhere.
+aws:
+  trustAnchorArn: arn:aws:rolesanywhere:us-east-1:748355717020:trust-anchor/a611b929-a17e-4e94-a9a6-e50be020d2ad
+  profileArn: arn:aws:rolesanywhere:us-east-1:748355717020:profile/02d32b81-0999-44d2-a24c-f75d71f1db45
+  roleArn: arn:aws:iam::748355717020:role/dsb-patchwright-prod-status-page
+  # Session length requested from Roles Anywhere (at most the profile's 3600).
+  sessionSeconds: 3600
+
+# Client certificate, issued and renewed by cert-manager. The subject CN must equal
+# status_page_certificate_common_name in Terraform; the issuer's CA certificate is the
+# Roles Anywhere trust anchor.
+certificate:
+  commonName: patchwright-status-page
+  issuerRef:
+    kind: ClusterIssuer
+    name: internal-ca
+  duration: 168h
+  renewBefore: 72h
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+nodeSelector:
+  kubernetes.io/arch: arm64

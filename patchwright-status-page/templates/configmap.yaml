@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  labels:
+    {{- include "patchwright-status-page.labels" . | nindent 4 }}
+data:
+  PATCHWRIGHT_SOURCE: "aws"
+  PATCHWRIGHT_AWS_PROFILE: "patchwright"
+  PATCHWRIGHT_AWS_REGION: {{ .Values.patchwright.region | quote }}
+  PATCHWRIGHT_PREFIX: {{ .Values.patchwright.prefix | quote }}
+  PATCHWRIGHT_EVIDENCE_BUCKET: {{ .Values.patchwright.evidenceBucket | quote }}
+  PATCHWRIGHT_REMEDIATION_TABLE: {{ .Values.patchwright.remediationTable | quote }}
+  PATCHWRIGHT_SCANNER_PROJECT: {{ .Values.patchwright.scannerProject | quote }}
+  PATCHWRIGHT_SPANS_LOG_GROUP: {{ .Values.patchwright.spansLogGroup | quote }}
+  PATCHWRIGHT_CACHE_SECONDS: {{ .Values.patchwright.cacheSeconds | quote }}
+  AWS_CONFIG_FILE: "/etc/patchwright/aws/config"
+  AWS_SHARED_CREDENTIALS_FILE: "/dev/null"
+  AWS_EC2_METADATA_DISABLED: "true"
+---
+# AWS profile whose credentials come from the IAM Roles Anywhere credential helper in the
+# image. boto3 runs the helper again only when the session is about to expire, and the
+# helper reads the certificate files on every run, so a renewed certificate is picked up
+# without a restart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-aws-config
+  labels:
+    {{- include "patchwright-status-page.labels" . | nindent 4 }}
+data:
+  config: |
+    [profile patchwright]
+    region = {{ .Values.patchwright.region }}
+    credential_process = /app/bin/aws_signing_helper credential-process --certificate /var/run/patchwright/aws/tls.crt --private-key /var/run/patchwright/aws/tls.key --trust-anchor-arn {{ required "aws.trustAnchorArn is required (terraform output status_page_access)" .Values.aws.trustAnchorArn }} --profile-arn {{ required "aws.profileArn is required (terraform output status_page_access)" .Values.aws.profileArn }} --role-arn {{ required "aws.roleArn is required (terraform output status_page_access)" .Values.aws.roleArn }} --session-duration {{ .Values.aws.sessionSeconds }}

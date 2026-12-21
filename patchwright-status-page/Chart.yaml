@@ -1,0 +1,6 @@
+apiVersion: v2
+name: patchwright-status-page
+description: Read-only status page for Patchwright scans, remediations and agent activity
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
