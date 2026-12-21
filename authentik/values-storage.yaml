@@ -1,0 +1,14 @@
+# Mounts the authentik-data claim (storage.yaml) at /data in the server and the worker, which
+# turns on Authentik's file storage backend (storage.backend: file, path /data by default).
+#
+# Applied on top of the existing release values, which hold secrets and are not in git:
+#   microk8s helm3 upgrade authentik authentik/authentik --version 2026.11.0 -n default \
+#     --reuse-values -f authentik/values-storage.yaml
+global:
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: authentik-data
+  volumeMounts:
+    - name: data
+      mountPath: /data

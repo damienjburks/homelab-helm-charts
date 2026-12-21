@@ -1,0 +1,46 @@
+# File storage for Authentik (application icons, flow backgrounds, reports).
+#
+# Authentik 2026.11 only manages uploaded files when /data is a mounted volume
+# (authentik/admin/files/backends/file.py: FileBackend.manageable). Without one, every upload
+# fails with "ImproperlyConfigured: No file management backend configured".
+#
+# Same pattern as authentik-postgres-smurkscloud-red-pv: a hostPath on the NAS mount
+# (10.0.0.22:/mnt/smurks-cloud/red/nfs/kubernetes at /mnt/smurkscloud_red on every node), so the
+# server and worker see the same files on any node. The directory must exist and be owned by
+# uid 1000 (Authentik's user) before the pods start.
+#
+# Apply before the Helm upgrade:  microk8s kubectl apply -f authentik/storage.yaml
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: authentik-data-smurkscloud-red-pv
+  labels:
+    app.kubernetes.io/name: authentik
+    app.kubernetes.io/component: data
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: authentik-smurkscloud-red
+  hostPath:
+    path: /mnt/smurkscloud_red/kubernetes/authentik-data
+    type: Directory
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: authentik-data
+  namespace: default
+  labels:
+    app.kubernetes.io/name: authentik
+    app.kubernetes.io/component: data
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: authentik-smurkscloud-red
+  volumeName: authentik-data-smurkscloud-red-pv
+  resources:
+    requests:
+      storage: 1Gi

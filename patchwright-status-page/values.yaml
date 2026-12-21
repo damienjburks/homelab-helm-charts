@@ -1,7 +1,7 @@
 image:
   repository: ghcr.io/devsecblueprint/patchwright-status-page
   # Digest the status-page workflow pushed (sha256:...). When empty, the tag is used.
-  digest: "sha256:93a750b564c6f5291d72efa8886efaca4ee3be4a5248371e5150a42259306154"
+  digest: "sha256:f28ac7653c70ff02fc1f7b9709a1868796f466f7642973e32979beefcdbfb487"
   tag: latest
   pullPolicy: IfNotPresent
 
