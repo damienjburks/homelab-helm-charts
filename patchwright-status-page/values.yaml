@@ -1,7 +1,7 @@
 image:
   repository: ghcr.io/devsecblueprint/patchwright-status-page
   # Digest the status-page workflow pushed (sha256:...). When empty, the tag is used.
-  digest: "sha256:5d2e81eb2e60c412d2086630ddd4d210d1cdc60d2058bd2f77b6864673cf2427"
+  digest: "sha256:93a750b564c6f5291d72efa8886efaca4ee3be4a5248371e5150a42259306154"
   tag: latest
   pullPolicy: IfNotPresent
 
@@ -58,11 +58,11 @@ certificate:
 # request arrives (ingress or tunnel). Off until the Authentik provider and the Secret exist;
 # see README "Sign-in with Authentik".
 auth:
-  enabled: false
+  enabled: true
   # Issuer of the Authentik OAuth2/OpenID provider: .../application/o/<application slug>/
   issuer: https://authentik.burkscloud.xyz/application/o/patchwright-status-page/
   # Client ID from the provider (not a secret).
-  clientId: ""
+  clientId: Zy6eAJjAy7ZLUeEupUxZxHHKRUFGRurunEtMomQD
   # Secret with keys client-secret (from the provider) and session-secret (random, 48+ chars).
   existingSecret: patchwright-status-page-oidc
   # Members of any of these Authentik groups may view the page. Authentik's application binding
