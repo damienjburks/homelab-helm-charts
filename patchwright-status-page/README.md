@@ -89,9 +89,10 @@ certificate from this CA with that CN.
   service account token can read any Secret, including this chart's client key and the CA key.
   The AWS role is read-only for that reason, and this pod mounts no token. Enabling RBAC
   (`microk8s enable rbac`) closes the gap for the whole cluster.
-- **No sign-in.** Keep it on `k8s.internal`. Before exposing it through cloudflared, put
-  Authentik forward-auth in front (nginx `auth-url` / `auth-signin` annotations in
-  `ingress.annotations`).
+- **Sign-in** is OpenID Connect with Authentik, enforced by the app (see below). Keep it on
+  `k8s.internal` until it is enabled. For `patchwright.burkscloud.xyz`, point the Cloudflare
+  tunnel hostname at the ingress-nginx service (same TLS and routing as the internal host); the
+  app requires sign-in either way.
 - One replica by design: the page caches AWS reads in memory.
 
 ## Check it
@@ -105,3 +106,50 @@ curl -sk https://patchwright.k8s.internal/healthz
 If the page shows "unavailable" with an AWS error, the usual causes are a trust anchor whose
 CA certificate expired or was renewed (step 1), or a CN that does not match
 `status_page_certificate_common_name`.
+
+## Sign-in with Authentik
+
+The app signs users in itself with OpenID Connect (authorization code + PKCE). Create these in
+Authentik (admin interface), then enable it in the chart.
+
+1. **Group** `patchwright-viewers`. Add everyone who may view the page. This is the only group
+   needed: the page is read-only, so there is no admin role.
+
+2. **Provider**: Applications → Providers → Create → *OAuth2/OpenID Provider*
+   - Name: `patchwright-status-page`
+   - Authorization flow: `default-provider-authorization-implicit-consent`
+   - Client type: **Confidential**
+   - Redirect URIs, *Strict*, one per host:
+     `https://patchwright.k8s.internal/auth/callback` and
+     `https://patchwright.burkscloud.xyz/auth/callback`
+   - Signing key: **authentik Self-signed Certificate** (RS256). Do not leave it empty, or
+     tokens are signed with the client secret instead.
+   - Advanced: scopes `openid`, `email`, `profile` (the defaults; `profile` carries the
+     `groups` claim). Keep **Include claims in id_token** on.
+   - Note the **Client ID** and **Client Secret**.
+
+3. **Application**: Applications → Applications → Create
+   - Name: `Patchwright`
+   - Slug: **`patchwright-status-page`**. The issuer URL is built from it:
+     `https://authentik.burkscloud.xyz/application/o/patchwright-status-page/`
+   - Provider: `patchwright-status-page`
+   - Launch URL: `https://patchwright.k8s.internal/`
+
+4. **Binding**: on the application, Policy / Group / User Bindings → Bind existing group →
+   `patchwright-viewers`. With a binding, Authentik refuses everyone else before the app sees
+   them; the app checks the group again on its side.
+
+5. **Secret** in `default` (never in git): the client secret from step 2 and a random session
+   key.
+
+   ```sh
+   microk8s kubectl create secret generic patchwright-status-page-oidc -n default \
+     --from-literal=client-secret='<client secret>' \
+     --from-literal=session-secret="$(openssl rand -base64 48)"
+   ```
+
+6. **Values**: `auth.enabled: true` and `auth.clientId: <client id>`. Changing the Secret later
+   needs a pod restart to take effect.
+
+Check: open `https://patchwright.k8s.internal/` → Authentik login → back on the page with your
+name in the sidebar. A user outside `patchwright-viewers` gets "not allowed to view Patchwright".

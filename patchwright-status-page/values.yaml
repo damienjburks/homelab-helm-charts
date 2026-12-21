@@ -54,6 +54,27 @@ certificate:
   duration: 168h
   renewBefore: 72h
 
+# Sign-in with Authentik (OpenID Connect). The app enforces it itself, so it holds however a
+# request arrives (ingress or tunnel). Off until the Authentik provider and the Secret exist;
+# see README "Sign-in with Authentik".
+auth:
+  enabled: false
+  # Issuer of the Authentik OAuth2/OpenID provider: .../application/o/<application slug>/
+  issuer: https://authentik.burkscloud.xyz/application/o/patchwright-status-page/
+  # Client ID from the provider (not a secret).
+  clientId: ""
+  # Secret with keys client-secret (from the provider) and session-secret (random, 48+ chars).
+  existingSecret: patchwright-status-page-oidc
+  # Members of any of these Authentik groups may view the page. Authentik's application binding
+  # must allow them too.
+  allowedGroups:
+    - patchwright-viewers
+  # Hosts the page is served on besides ingress.host. Each needs a redirect URI in Authentik:
+  # https://<host>/auth/callback
+  extraHosts:
+    - patchwright.burkscloud.xyz
+  sessionHours: 8
+
 resources:
   requests:
     cpu: 50m

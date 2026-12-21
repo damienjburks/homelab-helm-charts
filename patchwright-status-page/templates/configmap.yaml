@@ -14,6 +14,16 @@ data:
   PATCHWRIGHT_SCANNER_PROJECT: {{ .Values.patchwright.scannerProject | quote }}
   PATCHWRIGHT_SPANS_LOG_GROUP: {{ .Values.patchwright.spansLogGroup | quote }}
   PATCHWRIGHT_CACHE_SECONDS: {{ .Values.patchwright.cacheSeconds | quote }}
+  {{- if .Values.auth.enabled }}
+  PATCHWRIGHT_AUTH: "oidc"
+  PATCHWRIGHT_OIDC_ISSUER: {{ required "auth.issuer is required" .Values.auth.issuer | quote }}
+  PATCHWRIGHT_OIDC_CLIENT_ID: {{ required "auth.clientId is required (Authentik provider)" .Values.auth.clientId | quote }}
+  PATCHWRIGHT_ALLOWED_GROUPS: {{ required "auth.allowedGroups needs at least one group" (join "," .Values.auth.allowedGroups) | quote }}
+  PATCHWRIGHT_PUBLIC_HOSTS: {{ join "," (prepend (.Values.auth.extraHosts | default list) .Values.ingress.host) | quote }}
+  PATCHWRIGHT_SESSION_HOURS: {{ .Values.auth.sessionHours | quote }}
+  {{- else }}
+  PATCHWRIGHT_AUTH: "off"
+  {{- end }}
   AWS_CONFIG_FILE: "/etc/patchwright/aws/config"
   AWS_SHARED_CREDENTIALS_FILE: "/dev/null"
   AWS_EC2_METADATA_DISABLED: "true"
