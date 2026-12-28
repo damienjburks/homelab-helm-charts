@@ -11,9 +11,11 @@ data:
   PATCHWRIGHT_PREFIX: {{ .Values.patchwright.prefix | quote }}
   PATCHWRIGHT_EVIDENCE_BUCKET: {{ .Values.patchwright.evidenceBucket | quote }}
   PATCHWRIGHT_REMEDIATION_TABLE: {{ .Values.patchwright.remediationTable | quote }}
+  PATCHWRIGHT_EXPLOITABILITY_TABLE: {{ .Values.patchwright.exploitabilityTable | default "" | quote }}
   PATCHWRIGHT_SCANNER_PROJECT: {{ .Values.patchwright.scannerProject | quote }}
   PATCHWRIGHT_SPANS_LOG_GROUP: {{ .Values.patchwright.spansLogGroup | quote }}
   PATCHWRIGHT_CACHE_SECONDS: {{ .Values.patchwright.cacheSeconds | quote }}
+  PATCHWRIGHT_SCAN_TRIGGER: {{ ternary "on" "off" .Values.scanTrigger.enabled | quote }}
   {{- if .Values.auth.enabled }}
   PATCHWRIGHT_AUTH: "oidc"
   PATCHWRIGHT_OIDC_ISSUER: {{ required "auth.issuer is required" .Values.auth.issuer | quote }}
@@ -21,6 +23,9 @@ data:
   PATCHWRIGHT_ALLOWED_GROUPS: {{ required "auth.allowedGroups needs at least one group" (join "," .Values.auth.allowedGroups) | quote }}
   PATCHWRIGHT_PUBLIC_HOSTS: {{ join "," (prepend (.Values.auth.extraHosts | default list) .Values.ingress.host) | quote }}
   PATCHWRIGHT_SESSION_HOURS: {{ .Values.auth.sessionHours | quote }}
+  {{- if .Values.scanTrigger.enabled }}
+  PATCHWRIGHT_SCAN_GROUPS: {{ required "scanTrigger.groups needs at least one group when sign-in is on" (join "," .Values.scanTrigger.groups) | quote }}
+  {{- end }}
   {{- else }}
   PATCHWRIGHT_AUTH: "off"
   {{- end }}

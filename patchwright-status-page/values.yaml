@@ -36,6 +36,8 @@ patchwright:
   prefix: dsb-patchwright-prod
   evidenceBucket: dsb-patchwright-prod-evidence-748355717020
   remediationTable: dsb-patchwright-prod-remediation-records
+  # Exploitability stages and verdicts; empty shows every finding as NOT_ASSESSED.
+  exploitabilityTable: dsb-patchwright-prod-exploitability
   scannerProject: dsb-patchwright-prod-scanner
   spansLogGroup: aws/spans
   cacheSeconds: 60
@@ -81,6 +83,14 @@ auth:
   extraHosts:
     - patchwright.burkscloud.xyz
   sessionHours: 8
+
+# "Scan now" button on each target page: starts one scanner build for that target. Needs the
+# role's scan-trigger policy (status_page_allow_scan_trigger = true in Terraform) and, with
+# sign-in on, at least one group that is also in auth.allowedGroups.
+scanTrigger:
+  enabled: true
+  groups:
+    - patchwright-viewers
 
 resources:
   requests:

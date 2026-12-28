@@ -87,13 +87,21 @@ certificate from this CA with that CN.
   removes most of this chore.
 - **The cluster runs without RBAC** (`--authorization-mode=AlwaysAllow`). Any pod with a
   service account token can read any Secret, including this chart's client key and the CA key.
-  The AWS role is read-only for that reason, and this pod mounts no token. Enabling RBAC
+  The AWS role is read-only for that reason, apart from `codebuild:StartBuild` on the scanner
+  project when the scan trigger is on, and this pod mounts no token. Enabling RBAC
   (`microk8s enable rbac`) closes the gap for the whole cluster.
 - **Sign-in** is OpenID Connect with Authentik, enforced by the app (see below). Keep it on
   `k8s.internal` until it is enabled. For `patchwright.burkscloud.xyz`, point the Cloudflare
   tunnel hostname at the ingress-nginx service (same TLS and routing as the internal host); the
   app requires sign-in either way.
 - One replica by design: the page caches AWS reads in memory.
+- **Scan now** (`scanTrigger`): a button on each target page that starts one scanner build for
+  that target, using its existing schedule. Only members of `scanTrigger.groups` see it; each
+  group must also be in `auth.allowedGroups`. The role needs the `scan-trigger` policy
+  (`status_page_allow_scan_trigger = true` in the Patchwright Terraform). Set
+  `scanTrigger.enabled: false` to remove it.
+- **Exploitability** stages and verdicts come from `patchwright.exploitabilityTable`. Leave it
+  empty and every finding shows `NOT_ASSESSED`.
 - **Hourly image refresh.** A CronJob (`nightlyRestart`, on the hour) deletes the pod. The
   Deployment recreates it and, with `image.pullPolicy: Always`, the node pulls the newest image
   for `image.tag` (`latest`). The page is unavailable for the few seconds the pod restarts. The
