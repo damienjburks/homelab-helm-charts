@@ -5,64 +5,28 @@ metadata:
 data:
   ossec.conf: |
     <ossec_config>
-      <client>
-        <server>
-          <address>{{ .Values.wazuh.manager }}</address>
-          <port>1514</port>
-          <protocol>tcp</protocol>
-        </server>
-        <notify_time>10</notify_time>
-        <time-reconnect>60</time-reconnect>
-        <auto_restart>yes</auto_restart>
-        <crypto_method>aes</crypto_method>
+      <agent>
         <enrollment>
           <enabled>yes</enabled>
-          <manager_address>{{ .Values.wazuh.manager }}</manager_address>
-          <port>1515</port>
           <agent_name>{{ .Values.wazuh.agentName | default (printf "%s-uptime-kuma" .Release.Name) }}</agent_name>
-          <groups>{{ .Values.wazuh.group | default "k8s" }}</groups>
         </enrollment>
-      </client>
-
-      <client_buffer>
-        <disabled>no</disabled>
-        <queue_size>5000</queue_size>
-        <events_per_second>500</events_per_second>
-      </client_buffer>
+        <manager>
+          <endpoint>{{ .Values.wazuh.manager }}:1517/wazuh-manager/</endpoint>
+        </manager>
+      </agent>
 
       <rootcheck>
         <disabled>no</disabled>
-        <check_files>yes</check_files>
-        <check_trojans>yes</check_trojans>
         <check_dev>yes</check_dev>
         <check_sys>yes</check_sys>
         <check_pids>yes</check_pids>
         <check_ports>yes</check_ports>
         <check_if>yes</check_if>
         <frequency>900</frequency>
-        <rootkit_files>etc/shared/rootkit_files.txt</rootkit_files>
-        <rootkit_trojans>etc/shared/rootkit_trojans.txt</rootkit_trojans>
         <skip_nfs>no</skip_nfs>
         <ignore>/var/lib/containerd</ignore>
         <ignore>/var/lib/docker/overlay2</ignore>
       </rootcheck>
-
-      <wodle name="cis-cat">
-        <disabled>no</disabled>
-        <timeout>1800</timeout>
-        <interval>10m</interval>
-        <scan-on-start>yes</scan-on-start>
-        <java_path>wodles/java</java_path>
-        <ciscat_path>wodles/ciscat</ciscat_path>
-      </wodle>
-
-      <wodle name="osquery">
-        <disabled>yes</disabled>
-        <run_daemon>yes</run_daemon>
-        <log_path>/var/log/osquery/osqueryd.results.log</log_path>
-        <config_path>/etc/osquery/osquery.conf</config_path>
-        <add_labels>yes</add_labels>
-      </wodle>
 
       <wodle name="syscollector">
         <disabled>no</disabled>
@@ -74,22 +38,17 @@ data:
         <packages>yes</packages>
         <ports all="yes">yes</ports>
         <processes>yes</processes>
-        <synchronization>
-          <max_eps>10</max_eps>
-        </synchronization>
       </wodle>
 
       <sca>
         <enabled>yes</enabled>
         <scan_on_start>yes</scan_on_start>
         <interval>10m</interval>
-        <skip_nfs>no</skip_nfs>
       </sca>
 
       <syscheck>
         <disabled>no</disabled>
         <frequency>900</frequency>
-        <scan_on_start>yes</scan_on_start>
         <directories>/etc,/usr/bin,/usr/sbin</directories>
         <directories>/bin,/sbin,/boot</directories>
         <ignore>/etc/mtab</ignore>
@@ -115,7 +74,6 @@ data:
         <synchronization>
           <enabled>yes</enabled>
           <interval>5m</interval>
-          <max_eps>10</max_eps>
         </synchronization>
         <directories check_all="yes" whodata="yes" realtime="yes">/Users</directories>
         <directories check_all="yes" whodata="yes" realtime="yes">/home</directories>
@@ -149,3 +107,25 @@ data:
         <log_format>plain</log_format>
       </logging>
     </ossec_config>
+  # Wazuh 5.0 manager CA (public cert). The agent verifies the manager against it.
+  root-ca.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIDWzCCAkOgAwIBAgIUYY6FqoEtHpDBwKBHnBqOCMAY92cwDQYJKoZIhvcNAQEL
+    BQAwNTEOMAwGA1UECwwFV2F6dWgxDjAMBgNVBAoMBVdhenVoMRMwEQYDVQQHDApD
+    YWxpZm9ybmlhMB4XDTI2MTIyODE5NDAyOFoXDTM2MTIyNTE5NDAyOFowNTEOMAwG
+    A1UECwwFV2F6dWgxDjAMBgNVBAoMBVdhenVoMRMwEQYDVQQHDApDYWxpZm9ybmlh
+    MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4Na5v2OPqG4qks80by1Q
+    hkBq2pEdLk3B5aJsSsm2ypcR3JlqM+BCs1TlVvV+frc7ENe5u+tt1o3JsBsfC6mC
+    0ssdxq2G9NFCqBlp/cNl8s2ajAVczgdADg2Iq+I8W6j01qSQQlspQjToYeeRFYn6
+    wjZkJJnIL+CDhZi+HvyvvlTiFTkH54tgBVBdT9s+0JY06FwIGgLowKjwAKfV/kyG
+    FGmcYkX8sbZ8wgRIB6qvPS5KPKgD1irlaU9Kxc7iJ9QlfTxC97VEYJBvKY476ydz
+    DV25TODuFqfeiZVlTry4gQLnZkz1dUHdx4zF8KXDxpko4glLXZRgFTsm14AGiU37
+    TwIDAQABo2MwYTAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBBjAdBgNV
+    HQ4EFgQUsYKXYhwo1oqG4E3WeAa8evnoxoswHwYDVR0jBBgwFoAUsYKXYhwo1oqG
+    4E3WeAa8evnoxoswDQYJKoZIhvcNAQELBQADggEBAF41mCQgOYQcNTG0GHbBWVIj
+    CXxvFmCWf6V5TAECtawoJunE4YnLqQX98chntIPf1iVVUXG+/iyosmIxUT2lzSiA
+    dUdW+JTW9c5uLTeVNmaFG5a7Yd3SAiCb8L94Bwi4b3y/nWi27d44Qnnkthzm1otw
+    ZcemOXWr17dbgGePkSezAfKdRzwe3bIm7AUPPjuCKYHxO4BvJCXy3D85Mb301Fb9
+    CN2pHEFA+Z+YbWttiZTroOQXtPbKbJXZmutbSHJYImKpaAE47Tbfd7tlE6E1LExy
+    Y1dxwprmPgDGyE75VVli8CtS9iayfaYaTkSg6LcK8FH55p5CzVVbJb3GrBTf4fI=
+    -----END CERTIFICATE-----

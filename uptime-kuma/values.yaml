@@ -30,7 +30,11 @@ ingress:
 
 wazuh:
   enabled: true
+  # Wazuh 5.0 agent; must not be newer than the manager.
+  agentVersion: 5.0.0
   manager: 10.0.0.22
+  # Name registered on the manager (agent 027, carried over from 4.x).
+  agentName: uptime-kuma
   group: k8s
   persistence:
     enabled: true
