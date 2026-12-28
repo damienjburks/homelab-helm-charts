@@ -87,7 +87,27 @@ kubectl -n default exec deploy/kirocrew -c crew-hub -- kirocrew token --ttl 2h
 
 The command prints a login link. If it points at `localhost` or `127.0.0.1`, replace that part with `https://kirocrew.k8s.internal`, keeping the token query string, and open it in the browser. Use a longer `--ttl` (for example `24h`) to avoid regenerating often. The token is enforced by the app and cannot be turned off here.
 
-If the dashboard is unreachable from the LAN, `kubectl -n default port-forward deploy/kirocrew 5476:5476` still works and serves `http://localhost:5476`. `kiro-crew.corsOrigins` already allows that origin.
+### Port-forward (fallback)
+
+If the ingress or DNS is unavailable, `kubectl -n default port-forward deploy/kirocrew 5476:5476` serves the dashboard at `http://localhost:5476`. `kiro-crew.corsOrigins` already allows that origin. Run it on the machine whose browser you use.
+
+To run it in the background:
+
+```sh
+nohup kubectl -n default port-forward deploy/kirocrew 5476:5476 > /tmp/kirocrew-pf.log 2>&1 &
+echo $! > /tmp/kirocrew-pf.pid
+```
+
+Stop it with `kill $(cat /tmp/kirocrew-pf.pid)`. Check it with `curl -s http://localhost:5476/api/live`.
+
+A plain port-forward drops when the pod restarts (for example after a sync) and does not reconnect. To keep it up across restarts, wrap it in a loop:
+
+```sh
+nohup sh -c 'while true; do kubectl -n default port-forward deploy/kirocrew 5476:5476; sleep 2; done' > /tmp/kirocrew-pf.log 2>&1 &
+echo $! > /tmp/kirocrew-pf.pid
+```
+
+Stop it with `kill $(cat /tmp/kirocrew-pf.pid)`. If a `port-forward` child process is left behind, run `pkill -f "port-forward deploy/kirocrew"`.
 
 ## Operations
 
