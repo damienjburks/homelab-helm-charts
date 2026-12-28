@@ -2,11 +2,19 @@ image:
   repository: ghcr.io/devsecblueprint/patchwright-status-page
   # Digest the status-page workflow pushed (sha256:...). When empty, the tag is used.
   tag: latest
-  pullPolicy: IfNotPresent
+  # Always, so a nightly pod restart picks up a newer image for the same tag.
+  pullPolicy: Always
 
 # The GHCR package is public, so no pull secret is needed. If it is made private again, add a
 # docker-registry Secret with a read:packages token and list it here (see README).
 imagePullSecrets: []
+# Deletes the pod every hour so it restarts on the newest image for image.tag. Needs
+# image.tag to be a moving tag (latest) and image.digest empty.
+nightlyRestart:
+  enabled: true
+  schedule: "0 * * * *"
+  timeZone: America/Toronto
+  image: registry.k8s.io/kubectl:v1.33.3
 
 service:
   type: ClusterIP

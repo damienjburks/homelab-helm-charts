@@ -1,0 +1,91 @@
+{{- if .Values.nightlyRestart.enabled }}
+{{- if .Values.image.digest }}
+{{- fail "nightlyRestart needs a moving tag: clear image.digest or disable nightlyRestart" }}
+{{- end }}
+# Deletes the status-page pod on a schedule. The Deployment recreates it and, with
+# image.pullPolicy Always, the node pulls the newest image for image.tag. Deleting the pod (not
+# `kubectl rollout restart`) leaves the Deployment spec untouched, so ArgoCD selfHeal sees no drift.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Release.Name }}-restart
+  labels:
+    {{- include "patchwright-status-page.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Release.Name }}-restart
+  labels:
+    {{- include "patchwright-status-page.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Release.Name }}-restart
+  labels:
+    {{- include "patchwright-status-page.labels" . | nindent 4 }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Release.Name }}-restart
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ .Release.Name }}-restart
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-nightly-restart
+  labels:
+    {{- include "patchwright-status-page.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.nightlyRestart.schedule | quote }}
+  {{- with .Values.nightlyRestart.timeZone }}
+  timeZone: {{ . | quote }}
+  {{- end }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          serviceAccountName: {{ .Release.Name }}-restart
+          restartPolicy: Never
+          {{- with .Values.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: kubectl
+              image: {{ .Values.nightlyRestart.image }}
+              command:
+                - kubectl
+                - delete
+                - pod
+                - -l
+                - app={{ .Release.Name }}
+                - --wait=false
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {memory: 64Mi}
+{{- end }}

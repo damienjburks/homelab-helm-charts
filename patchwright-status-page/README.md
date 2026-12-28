@@ -94,6 +94,14 @@ certificate from this CA with that CN.
   tunnel hostname at the ingress-nginx service (same TLS and routing as the internal host); the
   app requires sign-in either way.
 - One replica by design: the page caches AWS reads in memory.
+- **Hourly image refresh.** A CronJob (`nightlyRestart`, on the hour) deletes the pod. The
+  Deployment recreates it and, with `image.pullPolicy: Always`, the node pulls the newest image
+  for `image.tag` (`latest`). The page is unavailable for the few seconds the pod restarts. The
+  job deletes the pod instead of running `rollout restart`, so the Deployment spec does not
+  change and ArgoCD `selfHeal` has nothing to revert. It needs a small Role (pods get, list,
+  delete in this namespace). Pinning `image.digest` conflicts with this, so the chart refuses
+  to render with both. Run it now with
+  `kubectl -n default create job --from=cronjob/patchwright-status-page-nightly-restart manual-restart`.
 
 ## Check it
 
