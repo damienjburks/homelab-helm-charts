@@ -2,15 +2,14 @@
 
 Runner scale set for the `devsecblueprint` org. Pods are ARM64 (Pi nodes).
 Deploy `arc-controller` first (namespace `arc-systems`), then this chart
-(namespace `arc-runners`).
+(same namespace as the secret).
 
 ## Token secret (not stored in git)
 
 Make a classic PAT with `admin:org` scope, then:
 
 ```bash
-kubectl create namespace arc-runners
-kubectl create secret generic arc-github-pat -n arc-runners \
+kubectl create secret generic arc-github-pat -n default \
   --from-literal=github_token='<PAT>'
 ```
 
