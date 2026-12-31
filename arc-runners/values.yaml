@@ -1,0 +1,14 @@
+gha-runner-scale-set:
+  # Use in workflows: runs-on: dsb-k8s
+  runnerScaleSetName: dsb-k8s
+  githubConfigUrl: https://github.com/devsecblueprint
+  # Secret made by hand (never commit the token). See README.
+  githubConfigSecret: arc-github-pat
+  minRunners: 0
+  maxRunners: 3
+  # dind lets jobs run `docker build` / container steps.
+  containerMode:
+    type: dind
+  controllerServiceAccount:
+    namespace: arc-systems
+    name: arc-controller
