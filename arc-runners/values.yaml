@@ -6,9 +6,69 @@ gha-runner-scale-set:
   githubConfigSecret: arc-github-pat
   minRunners: 0
   maxRunners: 3
-  # dind lets jobs run `docker build` / container steps.
-  containerMode:
-    type: dind
+  # Docker-in-Docker so jobs can run `docker build` / container steps. This is the chart's own
+  # dind pod template, copied so the Docker daemon can be started with a lower MTU: pod
+  # networking is Calico VXLAN (MTU 1450) but Docker's bridge defaults to 1500, so full-size
+  # packets from builds and containers were silently dropped (TLS to cgr.dev stalled for
+  # minutes). Keep the rest identical to the chart's `containerMode: dind` output.
+  template:
+    spec:
+      initContainers:
+        - name: init-dind-externals
+          image: ghcr.io/actions/actions-runner:latest
+          command: ["cp"]
+          args: ["-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
+          volumeMounts:
+            - name: dind-externals
+              mountPath: /home/runner/tmpDir
+        - name: dind
+          image: docker:dind
+          args:
+            - dockerd
+            - --host=unix:///var/run/docker.sock
+            - --group=$(DOCKER_GROUP_GID)
+            - --mtu=1400
+            - --default-network-opt=bridge=com.docker.network.driver.mtu=1400
+          env:
+            - name: DOCKER_GROUP_GID
+              value: "123"
+          securityContext:
+            privileged: true
+          restartPolicy: Always
+          startupProbe:
+            exec:
+              command: ["docker", "info"]
+            initialDelaySeconds: 0
+            failureThreshold: 24
+            periodSeconds: 5
+          volumeMounts:
+            - name: work
+              mountPath: /home/runner/_work
+            - name: dind-sock
+              mountPath: /var/run
+            - name: dind-externals
+              mountPath: /home/runner/externals
+      containers:
+        - name: runner
+          image: ghcr.io/actions/actions-runner:latest
+          command: ["/home/runner/run.sh"]
+          env:
+            - name: DOCKER_HOST
+              value: unix:///var/run/docker.sock
+            - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
+              value: "120"
+          volumeMounts:
+            - name: work
+              mountPath: /home/runner/_work
+            - name: dind-sock
+              mountPath: /var/run
+      volumes:
+        - name: dind-sock
+          emptyDir: {}
+        - name: dind-externals
+          emptyDir: {}
+        - name: work
+          emptyDir: {}
   controllerServiceAccount:
     namespace: arc-systems
     name: arc-controller
