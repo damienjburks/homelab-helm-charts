@@ -1,0 +1,16 @@
+# Namespace the policies protect.
+namespace: default
+
+# Namespace that runs the nginx ingress controller.
+ingressNamespace: ingress
+
+# Runner pods (ARC scale set). The listener shares the scale-set label, so it is excluded by component.
+runner:
+  scaleSetName: dsb-k8s
+  listenerComponent: runner-scale-set-listener
+  # Runners may reach the internet but not the LAN, the pod network or the service network.
+  blockedCidrs:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 169.254.0.0/16
